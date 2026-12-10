@@ -1112,6 +1112,7 @@ function agentPaneHtml(e) {
         <button class="btn ghost" data-test="${esc(c.id)}">Test</button>
         <div class="check-detail"><b>${c.state === "warn" && c.id === "sandbox" ? "Not fully sandboxed" : CHECK_TEXT[c.state] || c.state}</b>${c.at ? ` · ${esc(c.at)}` : ""} · ${esc(c.detail)}</div>
       </div>`).join("");
+    renderSignInAgain();
   }
   async function runTest(which) {
     state.health = state.health.map((c) => (which === "all" || c.id === which) ? { ...c, state: "testing", detail: "Checking…", at: "" } : c);
@@ -1237,7 +1238,28 @@ function agentPaneHtml(e) {
     if (ls.new_emails) bits.push(`${ls.new_emails} new email${ls.new_emails === 1 ? "" : "s"} so far`);
     if (ls.watch_expires) bits.push(`Gmail watch renews before ${String(ls.watch_expires).replace("T", " ").slice(0, 16)}`);
     $("#liveDetail").textContent = bits.filter(Boolean).join(" · ");
+    renderSignInAgain();
   }
+  // Signed in, but Google no longer accepts the sign-in (e.g. a 7-day token of a Google Cloud app in Testing):
+  // "Sign in again" reuses the saved Google Cloud app, so no file is needed. It turns primary when a check failed.
+  function renderSignInAgain() {
+    const broken = (id) => state.health.find((c) => c.id === id && c.state === "fail" && /sign.?in/i.test(c.detail || ""));
+    for (const [part, warn, checks] of [["both", "#gAgainWarn", ["gmail_live"]], ["calendar", "#calAgainWarn", ["calendar_live"]]]) {
+      const bad = checks.map(broken).find(Boolean);
+      const btn = $(`[data-google-again="${part}"]`), box = $(warn);
+      if (!btn || !box) continue;
+      btn.className = `btn sm g-again ${bad ? "primary" : "ghost"}`;
+      box.hidden = !bad;
+      const why = bad ? ((bad.detail.match(/\((.+)\)/) || [])[1] || bad.detail) : "";
+      box.innerHTML = bad ? `${ICON.warn}<span>Google no longer accepts your sign-in (${esc(why)}). Click Sign in again: it uses the same Google Cloud app, so no file is needed.</span>` : "";
+    }
+  }
+  $$("[data-google-again]").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      const out = await api("/api/setup/google", { which: b.dataset.googleAgain, client_json: "" });
+      toast(out.detail || "A Google sign-in page opened in your browser.");
+    } catch (err) { toast(err.message, true); }
+  }));
   $$("[data-google]").forEach((b) => b.addEventListener("click", async () => {   // Gmail card and Calendar card
     const f = $(`#${b.dataset.file}`).files[0];
     const reuse = b.dataset.google === "calendar" && state.setup?.gmail?.mode === "real";   // the Gmail sign-in's app

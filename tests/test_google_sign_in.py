@@ -51,3 +51,46 @@ def test_calendar_can_reuse_the_gmail_sign_ins_client(monkeypatch):
     assert google_api.saved_client() == {"installed": {"client_id": "cid", "client_secret": "sec"}}
     store.clear()
     assert google_api.saved_client() is None
+
+
+def test_an_expired_token_shows_googles_own_reason(monkeypatch, tmp_path):
+    """Google answers 400 with JSON when a refresh token is expired or revoked. The error, and the health row built
+    from it, must carry Google's reason (not "HTTP Error 400: Bad Request"), inside one pair of brackets."""
+    import http.server
+
+    import health
+
+    class Google(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.dumps({"error": "invalid_grant", "error_description": "Token has been expired or revoked."})
+            self.send_response(400)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Google)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setattr(google_api, "TOKEN_URL", f"http://127.0.0.1:{server.server_port}/token")
+        monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+        monkeypatch.setattr(google_api, "_load", lambda which: {"client_id": "c", "client_secret": "s",
+                                                                 "refresh_token": "old"})
+        google_api._cache.clear()
+        with pytest.raises(RuntimeError) as err:
+            google_api.access_token("gmail")
+        assert str(err.value) == "Google said invalid_grant: Token has been expired or revoked."
+
+        monkeypatch.setattr(google_api, "connected", lambda which: True)
+
+        class Agent:
+            def updated_while_running(self):
+                return ""
+        row = health.run("gmail_live", {"gmail": {"mode": "real"}}, Agent())
+    finally:
+        server.shutdown()
+    assert row["state"] == "fail"
+    assert "Sign in again" in row["detail"]
+    assert row["detail"].split("(", 1)[1].split(")", 1)[0] == "Google said invalid_grant: Token has been expired or revoked."

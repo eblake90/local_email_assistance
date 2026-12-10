@@ -94,8 +94,27 @@ def saved_client() -> dict | None:
 
 def _post(url: str, fields: dict) -> dict:
     req = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode(), method="POST")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read())
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(_token_error(exc)) from exc
+
+
+def _token_error(exc: urllib.error.HTTPError) -> str:
+    """Google's own reason from a token answer, e.g. "Google said invalid_grant: Token has been expired or revoked."
+    instead of urllib's "HTTP Error 400: Bad Request". No brackets, so the health row can wrap it in ( )."""
+    try:
+        body = json.loads(exc.read() or b"{}")
+    except (ValueError, OSError):
+        body = {}
+    error = body.get("error") if isinstance(body, dict) else None
+    if isinstance(error, dict):                 # some Google answers nest it: {"error": {"status", "message"}}
+        error, text = error.get("status") or "", error.get("message") or ""
+    else:
+        text = body.get("error_description", "") if isinstance(body, dict) else ""
+    said = ": ".join(str(part) for part in (error, text) if part) or f"HTTP {exc.code}"
+    return f"Google said {said}".translate({ord("("): "", ord(")"): ""}).strip()
 
 
 def parts(which: str) -> list[str]:

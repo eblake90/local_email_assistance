@@ -178,7 +178,9 @@
               <p class="hint">The app runs its own Gmail MCP server. It serves a demo mailbox (the emails you drop on the right) until you sign in with Google.</p>
               <div class="google-box" id="googleBox">
                 <h3>Real Gmail</h3>
-                <div class="g-signed" id="gSigned" hidden><span class="cg-dot"></span><span>Signed in with Google. The built-in Gmail MCP reads your real mailbox.</span></div>
+                <div class="g-signed" id="gSigned" hidden><span class="cg-dot"></span><span>Signed in with Google. The built-in Gmail MCP reads your real mailbox.</span>
+                  <button class="btn ghost sm g-again" data-google-again="both" type="button">Sign in again</button></div>
+                <p class="mt-warn g-again-warn" id="gAgainWarn" hidden></p>
                 <div id="gSignIn">
                   <div class="field">
                     <label for="gClient">Google Cloud OAuth client file (Desktop app)</label>
@@ -311,7 +313,9 @@
             <span class="badge" data-status-for="calendar"></span>
           </div>
           <p class="hint">The app runs its own Calendar MCP server. The agent uses it to find free times and suggest a meeting; only the app adds an event, after you click Add to calendar. It serves a demo calendar until you sign in with Google (Sign in with Google on the Gmail card connects the calendar too).</p>
-          <div class="g-signed" id="calSigned" hidden><span class="cg-dot"></span><span>Signed in with Google. Free times come from your real calendar.</span></div>
+          <div class="g-signed" id="calSigned" hidden><span class="cg-dot"></span><span>Signed in with Google. Free times come from your real calendar.</span>
+            <button class="btn ghost sm g-again" data-google-again="calendar" type="button">Sign in again</button></div>
+          <p class="mt-warn g-again-warn" id="calAgainWarn" hidden></p>
           <div id="calSignIn">
             <p class="hint" id="calReuse" hidden>Gmail is already signed in, so this uses the same Google Cloud app: no file needed. Pick the same account and tick every box.</p>
             <div class="field" id="calClientField">
