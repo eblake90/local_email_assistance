@@ -41,7 +41,7 @@ Approve, edit, rewrite with a note, or reject.
 
 ![The How it works tab](docs/images/how-it-works.png)
 
-*The screenshots use made-up demo emails.*
+*The screenshots come from a real run on the public Enron email dataset.*
 
 ---
 
