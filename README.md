@@ -49,7 +49,7 @@ You need Python 3.12 or newer and git. The app opens in your web browser.
 
 ```bash
 sudo apt install -y git python3-venv bubblewrap
-cd ~ && git clone https://github.com/eblake90/local_email_assistance.git \
+cd ~ && git clone git@github.com:eblake90/local_email_assistance.git \
   && cd local_email_assistance \
   && python3 -m venv .venv \
   && .venv/bin/pip install -r requirements.txt \
