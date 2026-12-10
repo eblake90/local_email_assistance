@@ -49,7 +49,7 @@ You need Python 3.12 or newer and git. The app opens in your web browser.
 
 ```bash
 sudo apt install -y git python3-venv bubblewrap
-cd ~ && git clone git@github.com:eblake90/local_email_assistance.git \
+cd ~ && git clone https://github.com/eblake90/local_email_assistance.git \
   && cd local_email_assistance \
   && python3 -m venv .venv \
   && .venv/bin/pip install -r requirements.txt \
@@ -70,7 +70,7 @@ Close PowerShell, open a new one, then:
 ```powershell
 & {
   cd $HOME\Documents
-  git clone git@github.com:eblake90/local_email_assistance.git; if (-not $?) { return }
+  git clone https://github.com/eblake90/local_email_assistance.git; if (-not $?) { return }
   cd local_email_assistance; if (-not $?) { return }
   py -3.12 -m venv .venv; if (-not $?) { return }
   .venv\Scripts\python -m pip install -r requirements.txt; if (-not $?) { return }
