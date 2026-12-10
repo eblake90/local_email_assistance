@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Email Assistant</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script>
+  // Apply the saved theme before the page paints (no flash). Default: follow the system.
+  document.documentElement.dataset.theme = localStorage.getItem("ea-theme") || "system";
+</script>
+</head>
+<body>
+<div class="shell">
+  <!-- Side menu -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></div>
+      <div>
+        <div class="brand-name">Email Assistant</div>
+        <div class="brand-sub">Agent drafts, you approve</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-group">Workspace</div>
+      <a href="#emails" class="nav-item" data-tab="emails">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.5 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.5A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.5z"/></svg>
+        <span>Emails</span><span class="nav-badge" id="navAwaiting" hidden>0</span>
+      </a>
+      <a href="#setup" class="nav-item" data-tab="setup">
+        <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span>Setup</span><span class="nav-dot" id="navSetupDot"></span>
+      </a>
+      <a href="#monitor" class="nav-item" data-tab="monitor">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <span>Agent monitoring</span>
+      </a>
+      <a href="#db" class="nav-item" data-tab="db">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+        <span>Database</span>
+      </a>
+      <a href="#how" class="nav-item" data-tab="how">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="m7.2 10.9 9.6-4.8M7.2 13.1l9.6 4.8"/></svg>
+        <span>How it works</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="nav-group">Appearance</div>
+      <div class="theme-switch" role="radiogroup" aria-label="Colour mode">
+        <button data-theme-set="light" title="Light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button data-theme-set="system" title="Follow my system"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+        <button data-theme-set="dark" title="Dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      </div>
+      <div class="agent-chip" id="agentChip" title="The agent that answers the emails"></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Emails</h1>
+        <p id="pageSub" class="muted"></p>
+      </div>
+      <div class="topbar-right">
+        <label class="search" id="searchBox">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="search" placeholder="Search emails">
+        </label>
+        <div class="status-pill" id="watchPill"><span class="pulse"></span><span id="watchText">Idle</span></div>
+      </div>
+    </header>
+    <div class="restart-banner" id="restartBanner" role="alert" hidden></div>
+
+    <!-- Tab 1: Emails -->
+    <section class="page" id="page-emails">
+      <div class="seg mode-tabs" role="tablist" aria-label="Which emails">
+        <button role="tab" data-mode="demo" class="on" aria-selected="true">Enron Demo Mode<span class="count" id="modeCountDemo" hidden></span></button>
+        <button role="tab" data-mode="live" aria-selected="false">Live Mode<span class="count" id="modeCountLive" hidden></span></button>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Received</div><div class="kpi-value" id="kReceived">0</div><div class="kpi-note">emails in this session</div></div>
+        <div class="kpi"><div class="kpi-label">Agent working</div><div class="kpi-value" id="kWorking">0</div><div class="kpi-note" id="kWorkingNote">being read and answered</div></div>
+        <div class="kpi accent"><div class="kpi-label">Awaiting approval</div><div class="kpi-value" id="kAwaiting">0</div><div class="kpi-note">drafts waiting for you</div></div>
+        <div class="kpi"><div class="kpi-label">Done</div><div class="kpi-value" id="kDone">0</div><div class="kpi-note">approved, filed or rejected</div></div>
+      </div>
+
+      <div class="card test-card" id="testCard">
+        <div class="test-head">
+          <div>
+            <h2>Send test emails</h2>
+            <p class="muted sm" id="testHint">Plays emails as new mail arriving. Each email gets its own agent run.</p>
+          </div>
+          <div class="test-btns" id="testBtns">
+            <button class="btn primary sm" data-send="1">Send 1</button>
+            <button class="btn ghost sm" data-send="5">Send 5</button>
+            <button class="btn ghost sm" data-send="10">Send 10</button>
+            <button class="btn ghost sm stress" data-send="50" title="50 emails in a burst, answered in parallel">Stress test: 50</button>
+            <button class="btn danger sm" id="stopSend" hidden>Stop</button>
+          </div>
+        </div>
+        <div class="batch" id="batch" hidden></div>
+      </div>
+
+      <div class="card test-card" id="liveCard" hidden>
+        <div class="test-head">
+          <div>
+            <h2>Live mail <span class="badge not_connected" id="liveModeBadge">Off</span></h2>
+            <p class="muted sm" id="liveModeHint">New emails in your Gmail arrive here as they come in.</p>
+          </div>
+          <div class="test-btns"><a class="btn ghost sm" href="#setup" id="liveModeGo">Open Setup</a></div>
+        </div>
+      </div>
+
+      <div class="grid-emails">
+        <div class="card">
+          <div class="card-head">
+            <div class="seg" id="filter">
+              <button data-f="all" class="on">All</button>
+              <button data-f="awaiting">Awaiting approval</button>
+              <button data-f="done">Done</button>
+            </div>
+            <div class="card-actions">
+            </div>
+          </div>
+          <div class="newer-bar" id="newerBar" hidden></div>
+          <div id="emailList" class="email-list"></div>
+          <nav class="pager" id="pager" aria-label="Pages of emails" hidden></nav>
+        </div>
+
+        <div class="card activity-card">
+          <div class="card-head"><h2>Agent activity</h2><span class="muted sm">live</span></div>
+          <ol id="activity" class="activity"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Setup -->
+    <section class="page" id="page-setup" hidden>
+      <div class="setup-grid">
+        <!-- First run: the local models are not on this computer yet -->
+        <div class="card setup-card wide models-card" id="cardModels" hidden>
+          <div class="setup-head">
+            <div class="svc-icon pulse-ic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg></div>
+            <div><h2>Download the local models</h2><p class="muted sm">Needed once. They run on this computer, offline, afterwards.</p></div>
+          </div>
+          <div class="models" id="models"></div>
+          <div class="row-btns" id="modelBtns">
+            <button class="btn primary" id="modelsGo">Download</button>
+            <button class="btn ghost" id="modelsLater">Not now</button>
+          </div>
+        </div>
+
+        <!-- Health check -->
+        <div class="card setup-card wide" id="cardHealth">
+          <div class="setup-head">
+            <div class="svc-icon pulse-ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+            <div><h2>Health check</h2><p class="muted sm">Test that every connection and local part is working</p></div>
+            <span class="muted sm health-sum" id="healthSum" style="margin-left:auto"></span>
+            <button class="btn primary" id="testAll">Test everything</button>
+          </div>
+          <div class="health" id="health"></div>
+        </div>
+
+        <!-- Gmail + drop zone -->
+        <div class="card setup-card wide" id="cardGmail">
+          <div class="setup-head">
+            <div class="svc-icon gmail"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></div>
+            <div><h2>Gmail MCP server</h2><p class="muted sm">Where emails come in and approved replies are saved as drafts</p></div>
+            <span class="badge" data-status-for="gmail"></span>
+          </div>
+          <div class="split">
+            <div>
+              <p class="hint">The app runs its own Gmail MCP server. It serves a demo mailbox (the emails you drop on the right) until you sign in with Google.</p>
+              <div class="google-box" id="googleBox">
+                <h3>Real Gmail</h3>
+                <div class="g-signed" id="gSigned" hidden><span class="cg-dot"></span><span>Signed in with Google. The built-in Gmail MCP reads your real mailbox.</span></div>
+                <div id="gSignIn">
+                  <div class="field">
+                    <label for="gClient">Google Cloud OAuth client file (Desktop app)</label>
+                    <input type="file" id="gClient" accept=".json,application/json">
+                  </div>
+                  <div class="row-btns"><button class="btn" data-google="both" data-file="gClient" type="button">Sign in with Google</button></div>
+                  <p class="hint">One sign-in connects Gmail, live mail and Google Calendar. The file says which Google Cloud app is asking. The sign-in opens in your browser and is kept in the system keychain.</p>
+                </div>
+                <div class="live" id="gLive" hidden>
+                  <h3>Live mail <span class="badge" id="liveBadge"></span></h3>
+                  <p class="hint">New emails arrive within seconds through Gmail's watch and Google Pub/Sub. A notice carries no email text.</p>
+                  <div class="field"><label for="liveTopic">Pub/Sub topic</label><input id="liveTopic" placeholder="projects/my-project/topics/new-mail"></div>
+                  <div class="field"><label for="liveSub">Pub/Sub subscription</label><input id="liveSub" placeholder="projects/my-project/subscriptions/email-assistant"></div>
+                  <p class="hint cg-note">Your admin creates the topic, gives gmail-api-push@system.gserviceaccount.com publish rights, and makes a subscription only you can read.</p>
+                  <div class="row-btns">
+                    <button class="btn primary" id="liveStart" type="button">Start live mail</button>
+                    <button class="btn ghost" id="liveStop" type="button" hidden>Stop</button>
+                    <button class="btn ghost" id="liveSync" type="button" hidden>Check now</button>
+                  </div>
+                  <p class="hint" id="liveDetail"></p>
+                </div>
+              </div>
+              <div class="import-box" id="importBox"></div>
+            </div>
+            <div>
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop an email file here or browse">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M20 16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3"/></svg>
+                <span class="badge plain demo-tag">Demo run</span>
+                <div class="dz-title">Drop an email file here, or download the Enron emails</div>
+                <div class="muted sm">.json, .csv, .mbox, .eml, or a mail archive (.tar.gz, .zip) · or <u>browse</u></div>
+                <div class="muted sm">No Google account needed</div>
+                <input type="file" id="fileInput" accept=".json,.csv,.mbox,.eml,.gz,.tgz,.tar,.zip" hidden>
+              </div>
+              <div class="enron-box" id="enronBox">
+                <button class="btn" id="enronGo" type="button">Download the Enron emails</button>
+                <p class="hint" id="enronHint">The public Enron email dataset from Carnegie Mellon University (about 420 MB). It is downloaded once, kept on this computer, then imported like a dropped file.</p>
+              </div>
+              <div class="import-prog" id="importProg" hidden aria-live="polite"></div>
+              <div class="dataset" id="dataset" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LLM -->
+        <div class="card setup-card" id="cardLlm">
+          <div class="setup-head">
+            <div class="svc-icon llm"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+            <div><h2>LLM provider</h2><p class="muted sm">The model the two agents use: any LLM (OpenAI by default)</p></div>
+            <span class="badge" data-status-for="llm"></span>
+          </div>
+          <div class="field">
+            <label for="apiKey">OpenAI API key</label>
+            <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…">
+          </div>
+          <div class="cg" id="cgBox">
+            <div class="cg-or"><span>or use your ChatGPT plan</span></div>
+            <div class="cg-plan" id="cgPlan" hidden>
+              <span class="cg-dot"></span><span id="cgPlanText">Using ChatGPT plan</span>
+              <a id="cgManage" href="https://chatgpt.com/" target="_blank" rel="noopener">Manage usage</a>
+            </div>
+            <div class="outcome sent" id="cgWelcome" hidden></div>
+            <div class="row-btns cg-btns">
+              <button class="btn cg-btn" id="cgSignIn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg>
+                <span>Continue with ChatGPT</span>
+              </button>
+              <button class="btn ghost" id="cgSwitch" type="button" hidden>Use API key instead</button>
+              <button class="btn ghost" id="cgSignOut" type="button" hidden>Sign out</button>
+            </div>
+            <p class="hint" id="cgHint">Opens OpenAI's sign-in in your browser. The API key above stays the default until you choose the plan.</p>
+            <p class="hint cg-note">A personal ChatGPT plan is for personal use and demos. Company email should use the API under a data processing agreement.</p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="model">Model</label>
+              <input id="model" list="modelList" placeholder="gpt-5.4-mini">
+              <datalist id="modelList"></datalist>
+            </div>
+            <div class="field">
+              <label for="reasoning">Reasoning</label>
+              <select id="reasoning" class="select">
+                <option value="low">Low (fastest, cheapest)</option>
+                <option value="medium">Medium (default)</option>
+                <option value="high">High (slowest, most careful)</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint" id="modelHint"></p>
+          <div class="field-row">
+            <div class="field"><label for="priceIn">Price per 1M input tokens (US$)</label><input id="priceIn" inputmode="decimal"></div>
+            <div class="field"><label for="priceOut">Price per 1M output tokens (US$)</label><input id="priceOut" inputmode="decimal"></div>
+          </div>
+          <div class="field">
+            <label for="maxParallel">Emails answered at once</label>
+            <input id="maxParallel" type="number" min="1" max="50" step="1" inputmode="numeric">
+            <p class="hint">Each email gets its own agent run. More at once is faster, but too many can hit the LLM provider's rate limit; the app then waits and tries again. Default 10.</p>
+          </div>
+          <div class="row-btns">
+            <button class="btn primary" id="saveLlm">Save</button>
+            <button class="btn ghost" id="dropLlm">Disconnect</button>
+          </div>
+          <p class="hint">Only the new email, its conversation and its 5 closest past emails go to the provider, with personal details hidden. <span id="keyWhere">The key stays on this computer.</span></p>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Hide personal details before sending to the LLM</div>
+              <p class="hint">Presidio (open source), running on this computer, swaps names, email addresses, phone numbers, IBANs and card numbers for placeholders such as &lt;PERSON_1&gt; before anything leaves this computer. They are put back before you approve. It can miss things, so your approval stays the final check. On by default.</p>
+            </div>
+            <button class="switch" id="redactSwitch" role="switch" aria-checked="false" aria-label="Hide personal details before sending to the LLM"><span></span></button>
+          </div>
+          <div class="lists">
+            <div class="field">
+              <label for="alwaysList">Always hide (blacklist)</label>
+              <textarea id="alwaysList" rows="3" placeholder="one per line, e.g.&#10;ceo@client.com&#10;@bank.com"></textarea>
+              <span class="hint">Hidden even when the switch is off.</span>
+            </div>
+            <div class="field">
+              <label for="neverList">Never hide (whitelist)</label>
+              <textarea id="neverList" rows="3" placeholder="one per line, e.g.&#10;@ourcompany.com"></textarea>
+              <span class="hint">Sent as written when everyone on the email is listed, even when the switch is on.</span>
+            </div>
+          </div>
+          <div class="row-btns"><button class="btn ghost" id="saveLists">Save lists</button><span class="hint" style="align-self:center">If an email matches both, Always hide wins.</span></div>
+        </div>
+
+        <!-- Calendar -->
+        <div class="card setup-card" id="cardCal">
+          <div class="setup-head">
+            <div class="svc-icon cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></div>
+            <div><h2>Google Calendar MCP server</h2><p class="muted sm">For meetings and follow-up reminders</p></div>
+            <span class="badge" data-status-for="calendar"></span>
+          </div>
+          <p class="hint">The app runs its own Calendar MCP server. The agent uses it to find free times and suggest a meeting; only the app adds an event, after you click Add to calendar. It serves a demo calendar until you sign in with Google (Sign in with Google on the Gmail card connects the calendar too).</p>
+          <div class="g-signed" id="calSigned" hidden><span class="cg-dot"></span><span>Signed in with Google. Free times come from your real calendar.</span></div>
+          <div id="calSignIn">
+            <p class="hint" id="calReuse" hidden>Gmail is already signed in, so this uses the same Google Cloud app: no file needed. Pick the same account and tick every box.</p>
+            <div class="field" id="calClientField">
+              <label for="calClient">Google Cloud OAuth client file (Desktop app)</label>
+              <input type="file" id="calClient" accept=".json,application/json">
+            </div>
+            <div class="row-btns"><button class="btn" data-google="calendar" data-file="calClient" type="button">Sign in with Google</button></div>
+          </div>
+        </div>
+
+        <!-- Database -->
+        <div class="card setup-card wide" id="cardDb">
+          <div class="setup-head">
+            <div class="svc-icon db"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+            <div><h2>Database MCP server</h2><p class="muted sm">Local: past emails, their replies and vectors</p></div>
+            <span class="badge" data-status-for="database"></span>
+          </div>
+          <p class="body-text">Built into the app and runs on this computer. The agents can only look things up through it; they never open the database directly.</p>
+          <div class="kv" id="dbKv"></div>
+        </div>
+
+        <!-- Full reset -->
+        <div class="card setup-card wide reset-card" id="cardReset">
+          <div class="setup-head">
+            <div class="svc-icon reset-ic"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg></div>
+            <div><h2>Full reset</h2><p class="muted sm">Delete every email, draft, vector, memory and log, for example before connecting your real Gmail</p></div>
+          </div>
+          <label class="cg-check"><input type="checkbox" id="resetSignOut"> Also sign out and clear settings</label>
+          <p class="hint">Off: your sign-ins, API key and settings stay. On: everything goes back to how it was on first start. The downloaded models are always kept.</p>
+          <div class="row-btns"><button class="btn danger solid" id="resetPlan" type="button">Full reset…</button></div>
+        </div>
+      </div>
+    </section>
+
+    <dialog class="reset-dialog" id="resetDialog" aria-labelledby="resetTitle">
+      <form method="dialog" class="reset-form">
+        <h2 id="resetTitle">Full reset</h2>
+        <div class="reset-lists">
+          <div><h3>Will be deleted</h3><ul id="resetDelete"></ul></div>
+          <div><h3>Will be kept</h3><ul id="resetKeep"></ul></div>
+        </div>
+        <p class="hint cg-note" id="resetNote"></p>
+        <div class="field">
+          <label for="resetWord">Type <b id="resetWordShow">RESET</b> to confirm</label>
+          <input id="resetWord" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="hint" id="resetStatus" role="status"></p>
+        <div class="row-btns">
+          <button class="btn danger solid" id="resetGo" type="button" disabled>Reset</button>
+          <button class="btn ghost" id="resetCancel" value="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Tab 3: Agent monitoring -->
+    <section class="page" id="page-monitor" hidden>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Total cost</div><div class="kpi-value" id="mCost">$0</div><div class="kpi-note" id="mCostNote">across all logged runs</div></div>
+        <div class="kpi"><div class="kpi-label">Tokens used</div><div class="kpi-value" id="mTokens">0</div><div class="kpi-note" id="mTokensNote">input + output</div></div>
+        <div class="kpi"><div class="kpi-label">Emails handled</div><div class="kpi-value" id="mEmails">0</div><div class="kpi-note" id="mEmailsNote">with a logged run</div></div>
+        <div class="kpi"><div class="kpi-label">Average runtime</div><div class="kpi-value" id="mRuntime">0 s</div><div class="kpi-note">per email, start to draft</div></div>
+      </div>
+      <div class="card chart-card">
+        <div class="card-head"><div><h2>Cost over time</h2><p class="muted sm" id="costSub">US$ per time slot, stacked by agent</p></div><div class="legend-row" data-legend="cost"></div></div>
+        <div class="chart" id="costChart"></div>
+      </div>
+      <div class="card chart-card">
+        <div class="card-head"><div><h2>Runtime per email</h2><p class="muted sm">Seconds from arrival to draft, split by agent</p></div><div class="legend-row" data-legend="runtime"></div></div>
+        <div class="chart" id="runtimeChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>By agent</h2><span class="muted sm">the same numbers as a table</span></div>
+        <div class="table-wrap"><table class="data-table" id="agentTable"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Calls through the broker</h2><p class="muted sm">The agent runs in a sandbox with no network. Every call it asks the app to make is checked against the allowlist. <span id="brokerCounts"></span></p></div>
+          <div class="seg" id="brokerFilter"><button data-bf="all" class="on">All</button><button data-bf="allowed">Allowed</button><button data-bf="blocked">Blocked</button></div>
+        </div>
+        <div class="table-wrap broker-wrap"><table class="data-table broker-table" id="brokerTable"></table></div>
+      </div>
+    </section>
+
+    <!-- Tab: Database (read only, DBeaver style) -->
+    <section class="page" id="page-db" hidden>
+      <div class="card db-shell">
+        <aside class="db-tree" id="dbTree" aria-label="Databases and tables"></aside>
+        <div class="db-right">
+          <div class="db-bar" id="dbBar"></div>
+          <div class="db-main" id="dbMain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: How it works -->
+    <section class="page" id="page-how" hidden>
+      <div class="seg how-tabs" role="tablist" aria-label="How it works">
+        <button role="tab" data-how="map" class="on">System map</button>
+        <button role="tab" data-how="eu">EU law check</button>
+      </div>
+      <div id="euPage" hidden></div>
+      <div class="card map-card" id="mapCard">
+        <iframe id="mapFrame" title="How it works" loading="lazy"></iframe>
+        <div id="mapMissing" class="empty" hidden>The map is not included in this build.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/monitor.js"></script>
+<script src="/static/database.js"></script>
+<script src="/static/eu.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

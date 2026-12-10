@@ -1,0 +1,150 @@
+{
+  "note": "Design review of this assistant against EU and Malta law.",
+  "updated": "7 Dec 2026",
+  "rows": [
+    {
+      "law": "GDPR",
+      "requirement": "Lawful basis (Art. 6)",
+      "status": "later",
+      "note": "Legitimate interests fits. The company using the assistant records this in its privacy documentation."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Sensitive data (Art. 9)",
+      "status": "partly",
+      "note": "Names, addresses and phone numbers are hidden. Health or gambling problems in plain words are not, so sensitive mailboxes stay out."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Telling people (Arts. 12 to 14)",
+      "status": "later",
+      "note": "The app explains itself to the user in How it works. Senders and staff are told through the company's privacy notice."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Purpose limitation (Art. 5(1)(b))",
+      "status": "met",
+      "note": "Emails are used only to draft replies. No model training."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Data minimisation and privacy by default (Art. 5(1)(c), Art. 25)",
+      "status": "met",
+      "note": "Local embedding, details hidden by default, only the new email and 3 to 5 similar ones leave."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Accuracy (Art. 5(1)(d))",
+      "status": "met",
+      "note": "A person approves or edits every draft. The reply address is set by code."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Storage limitation (Art. 5(1)(e))",
+      "status": "partly",
+      "note": "A retention period is built in: old emails and everything linked to them are deleted and wiped from the file. The period cannot be changed from Setup."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "People's rights (Arts. 15 to 21)",
+      "status": "partly",
+      "note": "\"Forget this person\" is built into the backend: it deletes their emails, replies, runs, drafts and learnt memory. It has no button in the app, and exporting one person's data is not offered."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Security (Art. 32)",
+      "status": "partly",
+      "note": "Agents run in a sandbox, data access is limited three ways, and the OpenAI key is kept in the system keychain. The database file is not encrypted."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Processor contract (Art. 28)",
+      "status": "later",
+      "note": "A company OpenAI account includes the data processing agreement."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Transfers outside the EU (Arts. 44 to 49)",
+      "status": "partly",
+      "note": "Only prompts with personal details hidden leave this computer. The settings accept any OpenAI-compatible provider address (an EU endpoint or a model on this computer); Setup does not show that field."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Impact assessment, DPIA (Art. 35)",
+      "status": "later",
+      "note": "The system map covers most of it. The company using the assistant completes a short DPIA."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Automated decisions (Art. 22)",
+      "status": "met",
+      "note": "Not triggered. A person approves every send."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Records (Art. 30)",
+      "status": "later",
+      "note": "Runs, approvals and refused calls are stored, and logs keep no personal data. The company adds one entry to its record of processing."
+    },
+    {
+      "law": "GDPR",
+      "requirement": "Breach reporting (Arts. 33 and 34)",
+      "status": "later",
+      "note": "Handled by the company's own process: report to the IDPC within 72 hours."
+    },
+    {
+      "law": "EU AI Act",
+      "requirement": "Risk tier (Arts. 5 and 6)",
+      "status": "met",
+      "note": "Not prohibited and not high-risk."
+    },
+    {
+      "law": "EU AI Act",
+      "requirement": "AI literacy for users (Art. 4)",
+      "status": "met",
+      "note": "The How it works tab explains every part."
+    },
+    {
+      "law": "EU AI Act",
+      "requirement": "Tell people they are dealing with AI (Art. 50(1))",
+      "status": "met",
+      "note": "Obvious to the user. Recipients get a reply a person reviewed and sent from Gmail."
+    },
+    {
+      "law": "EU AI Act",
+      "requirement": "Mark AI-written text (Art. 50(2))",
+      "status": "no",
+      "note": "Replies are not marked. A header on sent replies saying they were drafted with AI would cover it."
+    },
+    {
+      "law": "ePrivacy Directive",
+      "requirement": "No marketing email without consent (Art. 13)",
+      "status": "met",
+      "note": "The assistant only replies to mail that came in."
+    },
+    {
+      "law": "ePrivacy Directive",
+      "requirement": "Confidentiality of communications (Art. 5(1))",
+      "status": "met",
+      "note": "Each person connects their own mailbox and approves the import."
+    },
+    {
+      "law": "ePrivacy Directive",
+      "requirement": "Nothing unneeded stored or read on the device (Art. 5(3))",
+      "status": "met",
+      "note": "No cookies, trackers or outside fonts. Log files keep no sender or subject."
+    },
+    {
+      "law": "Malta Data Protection Act",
+      "requirement": "Identity document numbers only where justified (Cap. 586)",
+      "status": "partly",
+      "note": "Maltese ID card numbers are not detected, so they are not hidden."
+    },
+    {
+      "law": "Malta Data Protection Act",
+      "requirement": "IDPC list of processing that needs a DPIA",
+      "status": "later",
+      "note": "The same short DPIA as under the GDPR."
+    }
+  ]
+}

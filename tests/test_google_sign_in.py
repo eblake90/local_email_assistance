@@ -1,0 +1,53 @@
+"""One "Sign in with Google" on the Gmail card connects Gmail and Calendar; a part whose boxes were unticked on
+Google's consent page is left out."""
+import json
+import threading
+import urllib.parse
+import urllib.request
+
+import pytest
+
+from backend import google_api
+
+
+def run(monkeypatch, tmp_path, which, granted):
+    client = tmp_path / "client.json"
+    client.write_text(json.dumps({"installed": {"client_id": "cid", "client_secret": "sec"}}))
+    saved, asked = {}, {}
+    monkeypatch.setattr(google_api, "_save", lambda part, data: saved.setdefault(part, data) and "a test store")
+    monkeypatch.setattr(google_api, "_post", lambda url, fields: {"refresh_token": "rt", "scope": " ".join(granted)})
+
+    def browser(url):          # plays the person: Google sends them back to the app's local port with a code
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        asked["scope"] = q["scope"][0].split()
+        back = f"{q['redirect_uri'][0]}/?code=abc&state={q['state'][0]}"
+        threading.Thread(target=lambda: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(back).read(),
+                         daemon=True).start()
+    out = google_api.sign_in(which, client, open_browser=browser, timeout=10)
+    return out, saved, asked
+
+
+def test_one_sign_in_connects_gmail_and_calendar(monkeypatch, tmp_path):
+    every = google_api.SCOPES["gmail"] + google_api.SCOPES["calendar"]
+    out, saved, asked = run(monkeypatch, tmp_path, "both", every)
+    assert sorted(asked["scope"]) == sorted(every)
+    assert out["connected"] == ["gmail", "calendar"] and out["missing"] == []
+    assert set(saved) == {"gmail", "calendar"} and saved["gmail"]["refresh_token"] == "rt"
+
+
+def test_unticked_calendar_boxes_leave_the_calendar_out(monkeypatch, tmp_path):
+    out, saved, _ = run(monkeypatch, tmp_path, "both", google_api.SCOPES["gmail"])
+    assert out["connected"] == ["gmail"] and out["missing"] == ["calendar"] and set(saved) == {"gmail"}
+
+
+def test_nothing_granted_is_an_error(monkeypatch, tmp_path):
+    with pytest.raises(RuntimeError, match="tick every box"):
+        run(monkeypatch, tmp_path, "both", ["openid"])
+
+
+def test_calendar_can_reuse_the_gmail_sign_ins_client(monkeypatch):
+    store = {"gmail": {"client_id": "cid", "client_secret": "sec", "refresh_token": "rt"}}
+    monkeypatch.setattr(google_api, "_load", lambda part: store.get(part))
+    assert google_api.saved_client() == {"installed": {"client_id": "cid", "client_secret": "sec"}}
+    store.clear()
+    assert google_api.saved_client() is None
