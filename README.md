@@ -70,7 +70,7 @@ Close PowerShell, open a new one, then:
 ```powershell
 & {
   cd $HOME\Documents
-  git clone https://github.com/eblake90/local_email_assistance.git; if (-not $?) { return }
+  git clone git@github.com:eblake90/local_email_assistance.git; if (-not $?) { return }
   cd local_email_assistance; if (-not $?) { return }
   py -3.12 -m venv .venv; if (-not $?) { return }
   .venv\Scripts\python -m pip install -r requirements.txt; if (-not $?) { return }
