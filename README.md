@@ -58,10 +58,13 @@ cd ~ && git clone https://github.com/eblake90/local_email_assistance.git \
   && python3 -m venv .venv \
   && .venv/bin/pip install -r requirements.txt \
   && .venv/bin/python -m backend.model_setup \
-  && .venv/bin/python app.py
+  && .venv/bin/python packaging/app_linux.py
 ```
 
-Next time: `cd ~/local_email_assistance && .venv/bin/python app.py`
+The first start checks the agent sandbox. On Ubuntu 23.10 and newer it asks once for your password to add a
+small AppArmor rule that lets bubblewrap (and nothing else) create its sandbox.
+
+Next time: `cd ~/local_email_assistance && .venv/bin/python packaging/app_linux.py`
 
 **Windows** (a normal PowerShell window, not "Run as administrator")
 

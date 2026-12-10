@@ -39,7 +39,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q bubblewrap
-          PYTHONPATH=packaging python -c "import sandbox_setup; print(sandbox_setup.PROFILE_TEXT)" | sudo tee /etc/apparmor.d/email-assistant-bwrap > /dev/null
+          python -c "from backend import sandbox; print(sandbox.APPARMOR_TEXT)" | sudo tee /etc/apparmor.d/email-assistant-bwrap > /dev/null
           sudo apparmor_parser -r /etc/apparmor.d/email-assistant-bwrap
       - name: Tests (the sandbox tests must run, not be skipped)
         run: |

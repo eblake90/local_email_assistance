@@ -34,7 +34,12 @@ def run(cid: str, setup: dict, agent) -> dict:
         state, detail = ("fail", restart) if restart else _check(cid, setup, agent)
     except Exception as e:  # report, don't crash the page
         state, detail = "fail", f"The check crashed: {e}"
-    return {"id": cid, "label": LABELS[cid], "state": state, "detail": detail, "at": time.strftime("%H:%M:%S")}
+    row = {"id": cid, "label": LABELS[cid], "state": state, "detail": detail, "at": time.strftime("%H:%M:%S")}
+    if cid == "sandbox" and state == "fail":
+        from backend import sandbox
+        if sandbox.apparmor_fix_possible():
+            row["fix"] = "apparmor"          # the page shows an "Allow the sandbox" button
+    return row
 
 
 def _check(cid: str, setup: dict, agent) -> tuple[str, str]:

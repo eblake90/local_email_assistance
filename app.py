@@ -858,6 +858,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._upload_enron()
         if len(parts) == 3 and parts[:2] == ["api", "test"]:
             return self._test(parts[2])
+        if parts == ["api", "sandbox", "allow"]:     # Ubuntu 23.10+: add the AppArmor rule bubblewrap needs
+            from backend import sandbox
+            ok, detail = sandbox.add_apparmor_rule()
+            store.log(detail, "info" if ok else "warn")
+            return self._json({"ok": True, "detail": detail} if ok else {"error": detail}, 200 if ok else 400)
         if len(parts) == 3 and parts[:2] == ["api", "privacy"]:
             return self._privacy(parts[2], self._body())
         if len(parts) == 3 and parts[:2] == ["api", "gmail-import"]:

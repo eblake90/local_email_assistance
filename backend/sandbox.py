@@ -148,6 +148,55 @@ def _run_probe(wrap) -> tuple[bool, str]:
     return judge(r.stdout)
 
 
+APPARMOR_PROFILE = Path("/etc/apparmor.d/email-assistant-bwrap")
+APPARMOR_TEXT = """# Email Assistant: lets bubblewrap (the agent sandbox) create user namespaces on Ubuntu 23.10+.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile email-assistant-bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/email-assistant-bwrap>
+}
+"""
+
+
+def userns_restricted() -> bool:
+    """Ubuntu 23.10+ blocks unprivileged user namespaces through AppArmor unless a profile allows them."""
+    try:
+        return Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns").read_text().strip() == "1"
+    except OSError:
+        return False
+
+
+def apparmor_fix_possible() -> bool:
+    """True when the AppArmor profile is what is missing: bubblewrap is the system one, Ubuntu restricts user
+    namespaces, and the profile is not there yet."""
+    return (sys.platform.startswith("linux") and shutil.which("bwrap") == "/usr/bin/bwrap" and userns_restricted()
+            and not APPARMOR_PROFILE.exists())
+
+
+def add_apparmor_rule(timeout: int = 300) -> tuple[bool, str]:
+    """Writes the profile and loads it, as root through pkexec (Ubuntu's own password window). It lets only
+    /usr/bin/bwrap create user namespaces; nothing else on the system changes."""
+    if not apparmor_fix_possible():
+        return True, "Nothing to add: the AppArmor profile is already there or not needed."
+    if not shutil.which("pkexec"):
+        return False, ("This system has no password window (pkexec). Close the app and start it with "
+                       "`.venv/bin/python packaging/app_linux.py` in a terminal, which asks for the password there.")
+    script = f'cat > "{APPARMOR_PROFILE}" && apparmor_parser -r "{APPARMOR_PROFILE}"'
+    try:
+        r = subprocess.run(["pkexec", "/bin/sh", "-c", script], input=APPARMOR_TEXT, text=True,
+                           capture_output=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"The rule was not added ({exc})."
+    if r.returncode in (126, 127) and not APPARMOR_PROFILE.exists():
+        return False, "The password window was closed, so nothing was changed."
+    if r.returncode != 0:
+        return False, "The rule was not added: " + ((r.stderr or "").strip().splitlines() or [f"exit code {r.returncode}"])[-1]
+    level(refresh=True)
+    return True, "Added the AppArmor profile for bubblewrap."
+
+
 def _linux_level() -> dict:
     path = shutil.which("bwrap")
     if not path:
@@ -162,7 +211,10 @@ def _linux_level() -> dict:
     if not ok:
         return {"state": "fail", "name": "none",
                 "detail": f"bubblewrap is installed but could not start a safe sandbox ({why}). On Ubuntu 23.10 and "
-                          "newer it needs an AppArmor rule; the Ubuntu build (packaging/app_linux.py) offers to add it."}
+                          "newer it needs a small AppArmor rule for bubblewrap: press Allow the sandbox (Ubuntu asks for "
+                          "your password once)."
+                          if apparmor_fix_possible() else
+                          f"bubblewrap is installed but could not start a safe sandbox ({why})."}
     version = ""
     try:
         version = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=5).stdout.split()[-1]

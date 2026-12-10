@@ -17,23 +17,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROFILE = Path("/etc/apparmor.d/email-assistant-bwrap")
-PROFILE_TEXT = """# Email Assistant: lets bubblewrap (the agent sandbox) create user namespaces on Ubuntu 23.10+.
-abi <abi/4.0>,
-include <tunables/global>
-
-profile email-assistant-bwrap /usr/bin/bwrap flags=(unconfined) {
-  userns,
-  include if exists <local/email-assistant-bwrap>
-}
-"""
-
-
 def userns_restricted() -> bool:
-    try:
-        return Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns").read_text().strip() == "1"
-    except OSError:
-        return False
+    from backend import sandbox
+    return sandbox.userns_restricted()
 
 
 def _ask(question: str) -> bool:
@@ -75,8 +61,9 @@ def ensure_bubblewrap() -> None:
             _root([apt, "install", "-y", "bubblewrap"])
     state = sandbox.level(refresh=True)
     if state["state"] != "ok" and shutil.which("bwrap") == "/usr/bin/bwrap" and userns_restricted() \
-            and not PROFILE.exists() and _ask("Ubuntu's AppArmor rule is blocking the sandbox. Add a small profile "
+            and not sandbox.APPARMOR_PROFILE.exists() and _ask("Ubuntu's AppArmor rule is blocking the sandbox. Add a small profile "
                                               "that lets only bubblewrap create its sandbox (asks for your password)?"):
-        if _root(["tee", str(PROFILE)], stdin=PROFILE_TEXT) and _root(["apparmor_parser", "-r", str(PROFILE)]):
+        if _root(["tee", str(sandbox.APPARMOR_PROFILE)], stdin=sandbox.APPARMOR_TEXT) \
+                and _root(["apparmor_parser", "-r", str(sandbox.APPARMOR_PROFILE)]):
             state = sandbox.level(refresh=True)
     print("Agent sandbox:", state["detail"])

@@ -1112,6 +1112,8 @@ function agentPaneHtml(e) {
         <div class="check-top"><span class="check-name">${esc(c.label)}</span></div>
         <button class="btn ghost" data-test="${esc(c.id)}">Test</button>
         <div class="check-detail"><b>${c.state === "warn" && c.id === "sandbox" ? "Not fully sandboxed" : CHECK_TEXT[c.state] || c.state}</b>${c.at ? ` · ${esc(c.at)}` : ""} · ${esc(c.detail)}</div>
+        ${c.fix === "apparmor" ? `<div class="check-fix"><button class="btn primary sm" data-allow-sandbox>Allow the sandbox</button>
+          <span class="muted sm">Adds a small AppArmor rule that lets only bubblewrap create its sandbox. Ubuntu asks for your password.</span></div>` : ""}
       </div>`).join("");
     renderSignInAgain();
   }
@@ -1121,7 +1123,17 @@ function agentPaneHtml(e) {
     try { await api(`/api/test/${which}`); } catch (err) { toast(err.message, true); }
   }
   $("#testAll").addEventListener("click", () => runTest("all"));
-  $("#health").addEventListener("click", (e) => { const b = e.target.closest("[data-test]"); if (b) runTest(b.dataset.test); });
+  $("#health").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-test]");
+    if (b) return runTest(b.dataset.test);
+    const allow = e.target.closest("[data-allow-sandbox]");
+    if (!allow) return;
+    allow.disabled = true;
+    allow.textContent = "Waiting for your password…";
+    try { const r = await api("/api/sandbox/allow"); toast(r.detail); }
+    catch (err) { toast(err.message, true); }
+    runTest("sandbox");
+  });
 
   // Gmail import (real account): check, then a person approves, then it runs
   function renderImport() {

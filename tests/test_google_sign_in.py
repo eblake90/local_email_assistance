@@ -62,11 +62,14 @@ def test_an_expired_token_shows_googles_own_reason(monkeypatch, tmp_path):
 
     class Google(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
-            body = json.dumps({"error": "invalid_grant", "error_description": "Token has been expired or revoked."})
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))   # read the request first: on Windows,
+            body = json.dumps({"error": "invalid_grant",                     # answering with it unread resets the
+                               "error_description": "Token has been expired or revoked."}).encode()   # connection
             self.send_response(400)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body.encode())
+            self.wfile.write(body)
 
         def log_message(self, *args):
             pass

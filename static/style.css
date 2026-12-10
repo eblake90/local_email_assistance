@@ -741,3 +741,5 @@ b.fk { font-size: 10px; font-weight: 700; color: var(--info); }
 .g-signed .g-again { margin-left: auto; flex: none; }
 .g-again-warn { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; font-size: 12.5px; color: var(--warn); }
 .g-again-warn svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; margin-top: 1px; }
+
+.check-fix { grid-column: 2 / 4; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
