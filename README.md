@@ -10,6 +10,10 @@ For every new email it:
 
 **The AI can never send anything on its own.** You decide every reply.
 
+**Architecture and design:** the system map explains the architecture, the agent flow, the memory strategy and the
+monitoring. Open [`system_map.html`](system_map.html) in a web browser (or the **How it works** tab in the app) and
+turn on **Story mode** to follow one email step by step, from arrival to the approved reply.
+
 ![The Emails tab](docs/images/emails.png)
 
 ---

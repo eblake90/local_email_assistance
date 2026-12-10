@@ -377,6 +377,7 @@ function meetingHtml(e, kind = "ev") {
   const status = fu ? "You are free then" : ev.checked ? (clash ? "" : "Your calendar is free then") : "Calendar not checked";
   return `<div class="meeting" data-kind="${kind}"><div class="mt-head">${ICON.cal}<b>${heading}</b>
       <span class="muted sm">${status}</span></div>
+    ${!fu && ev.time_suggested ? `<p class="mt-why">The email gives no clear time, so the first free time in your calendar is filled in. Change it if needed: nothing is booked unless you click Add to calendar.</p>` : ""}
     ${fu ? `<p class="mt-why">${ev.by_rule ? "This email is about a meeting, so the first free time in your calendar is suggested."
         : "The agent suggested a meeting, so the first free time in your calendar is suggested."}
       Adding it is optional: nothing is booked unless you click Add to calendar.</p>` : ""}

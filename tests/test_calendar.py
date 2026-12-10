@@ -171,3 +171,33 @@ def test_a_test_email_never_reaches_the_real_google_calendar_or_gmail(agent, stu
         assert out["created"] and out["mode"] == "demo" and out["event_id"].startswith("demo-event-")
         assert out["invites_sent"] is False
     assert "calendar" not in hub.servers and "gmail" not in hub.servers   # the real ones never started
+
+
+def test_an_invite_without_a_clear_time_gets_one_box_with_the_free_time_filled_in(agent, stub):
+    """The email asks for a meeting tomorrow but gives no clear time (e.g. the subject says 9 p.m., the text 9 a.m.).
+    The free time found for it fills that same meeting's empty fields: one meeting box, not a second suggestion."""
+    invite(stub, start="", end="")
+    stub.identify = dict(stub.identify, label="Meetings", needs_reply=True)
+    _, setup, result = run_one(agent, stub)
+    assert schemas.problems(result, schemas.RESULT) == []
+    event = result["event"]
+    assert result["follow_up"] is None
+    assert event["time_suggested"] and not event["time_known"] and event["checked"] and event["clash"] == []
+    assert event["title"].startswith("Budget review with")
+    assert event["date"] and event["start"] and event["end"] > event["start"]
+    assert any(c["tool"] == "find_free_slots" for c in result["broker"] if c["kind"] == "mcp")
+    out = agent.add_to_calendar(result["trace_id"], event["title"], f"{event['date']}T{event['start']}",
+                                f"{event['date']}T{event['end']}", "", setup)
+    assert out["created"]
+
+
+
+def test_an_invite_with_its_own_time_keeps_it_and_any_suggestion_stays_separate(agent, stub):
+    """An invite that names its time keeps that time. If the time is taken, the free alternative is shown on its
+    own, so the person sees both the asked time and the suggestion."""
+    invite(stub, start="10:00", end="11:00")
+    stub.identify = dict(stub.identify, label="Meetings", needs_reply=True)
+    _, _, result = run_one(agent, stub)
+    event = result["event"]
+    assert event["start"] == "10:00" and event["time_known"] and not event.get("time_suggested")
+    assert (result["follow_up"] is not None) == bool(event["clash"])

@@ -328,6 +328,18 @@ def _event(event: dict | None, restore, attendees: list[dict] | None = None) -> 
             "attendees": attendees or []}
 
 
+def _one_meeting(result: dict) -> None:
+    """One meeting, one box. When the email invites to a meeting but gives no clear time, the free time found for it
+    fills the empty date and times of that same meeting (marked time_suggested) instead of showing a second,
+    separate suggestion. A suggestion stays separate only when the invite has its own time (e.g. it clashes)."""
+    event, follow = result.get("event"), result.get("follow_up")
+    if not event or not follow or event.get("time_known") or not (follow.get("start") and follow.get("end")):
+        return
+    event.update(date=follow["start"][:10], start=follow["start"][11:16], end=follow["end"][11:16],
+                 time_suggested=True, checked=True, clash=[])
+    result["follow_up"] = None
+
+
 def _attendees(db, email_id: str, to_addr: str, cc_suggestions: list[dict]) -> list[dict]:
     """Who to invite: the sender and everyone already on the conversation pre-ticked, the usual people as one-tap
     suggestions. The same people as the reply's To and CC, so the LLM never picks an address."""
@@ -432,6 +444,7 @@ def _finish(db, folder: Path, session: "Session", final: dict, setup: dict, thre
         + ([f"The leak check saw {len(session.leaked)} real value(s) from this email's marker key in a prompt."]
            if session.leaked else []),
     }
+    _one_meeting(result)
     tokens_in = sum(u["input_tokens"] for u in session.usage)
     tokens_out = sum(u["output_tokens"] for u in session.usage)
     with db.tx() as con:

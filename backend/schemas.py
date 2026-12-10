@@ -83,6 +83,7 @@ RESULT = {
                                  "start": {"type": "string"}, "end": {"type": "string"},
                                  "location": {"type": "string"}, "timezone_note": {"type": "string"},
                                  "time_known": {"type": "boolean"}, "checked": {"type": "boolean"},
+                                 "time_suggested": {"type": "boolean"},     # no clear time: a free time filled in
                                  "clash": {"type": "array", "items": {"type": "object"}}, "mode": {"type": "string"},
                                  "online": {"type": "boolean"},             # a call or video meeting: offer a Meet link
                                  "attendees": {"type": "array", "items": {   # chosen by code, like cc_suggestions
